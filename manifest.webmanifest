@@ -1,14 +1,14 @@
 {
   "id": "/",
-  "name": "ESSENZA",
-  "short_name": "ESSENZA",
-  "description": "Catálogo de perfumes y pedidos ESSENZA.",
+  "name": "SCENTIA",
+  "short_name": "SCENTIA",
+  "description": "SCENTIA: descubre aromas y encuentra tu estilo.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#11100f",
-  "theme_color": "#11100f",
+  "background_color": "#20172b",
+  "theme_color": "#20172b",
   "icons": [
     {
       "src": "/icon.svg",
