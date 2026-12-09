@@ -205,6 +205,7 @@ $("login").onsubmit=async e=>{
     await load();
   }catch(error){msg("No pudimos conectar con el inicio de sesión. Inténtalo de nuevo.",true)}
 };
+$("signup").onsubmit=e=>e.preventDefault();
 $("signupCreate").onclick=async()=>{
   if(!ready())return;
   const firstName=$("suFirstName").value.trim(),surname=$("suSurname").value.trim();
@@ -636,7 +637,7 @@ function localSupportAnswer(question,aiDisabled){
  if(/pedido|solicitud|compra|estado/.test(q))return "Puedes revisar el avance en “Mis pedidos”. Cuando el administrador inicia el pedido aparece como “En preparación”; al terminarlo verás “Tu pedido está listo”.";
  if(/cat[aá]logo|perfume|producto|stock|precio/.test(q))return "En “Catálogo de perfumes” puedes consultar los productos publicados, su precio y el stock disponible. Si un perfume no aparece, actualiza la página e inténtalo de nuevo.";
  if(/mensaje|chat|hablar|contactar/.test(q))return "Abre “Mensajes” para conversar directamente con el administrador de SCENTIA. La conversación es privada entre el comprador y la administración.";
- if(/contrase[nñ]a|iniciar sesi[oó]n|cerrar sesi[oó]n|cuenta/.test(q))return "Tu cuenta permanece registrada aunque cierres sesión. Para volver a entrar usa el mismo correo y contraseña. Si no recuerdas la contraseña, pulsa “¿Olvidaste tu contraseña?” en la pantalla de acceso.";
+ if(/contrase[nñ]a|iniciar sesi[oó]n|cerrar sesi[oó]n|cuenta/.test(q))return "Tu cuenta permanece registrada aunque cierres sesión. Para volver a entrar usa el mismo correo y contraseña. Si no recuerdas la contraseña, necesitarás el proceso de recuperación de SCENTIA; por ahora, el acceso usa tu nombre de usuario y contraseña.";
  if(/admin|administrador|publicar/.test(q))return "La primera cuenta registrada en SCENTIA tiene el rol de administrador. El administrador puede publicar perfumes y gestionar las solicitudes de compra.";
  return "Puedo ayudarte con SCENTIA, pedidos, catálogo, cuentas y cálculos. Para responder mejor, dime un poco más sobre tu pregunta.";
 }
