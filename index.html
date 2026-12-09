@@ -118,11 +118,119 @@ footer{color:#8b8090}
 <script type="module">
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 const SUPABASE_URL="https://ldpuldkxqddgltymnyzo.supabase.co",SUPABASE_KEY="sb_publishable_b00djy5Gg358ITYlJpUvuA_kwr_-dTJ";const $=id=>document.getElementById(id);let sb=null,pendingEmail="",resetEmail="",resetOtpVerified=false,isAdmin=false,recoveryMode=window.location.hash.includes("type=recovery"),currentUser=null,selectedCustomerId=null,selectedCustomerEmail="",lastIncomingSenderId=null,messageChannel=null,callWatchChannel=null,callChannel=null,notificationChannel=null,productChannel=null,serviceWorkerRegistration=null,installPromptEvent=null,activeCall=null,localCallStream=null,peerConnection=null,pendingIceCandidates=[],callTimeout=null,supportHistory=[];if(SUPABASE_URL.startsWith("https://")&&SUPABASE_KEY.startsWith("sb_publishable_"))sb=createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
-function msg(t,e=false){$("msg").textContent=t;$("msg").classList.toggle("error",e)}function tab(t){["login","signup","verify","forgotRequest","resetVerify","reset"].forEach(x=>$(x).classList.toggle("hidden",x!==t));$("lt").classList.toggle("active",t==="login");$("st").classList.toggle("active",t==="signup");msg("")}$("lt").onclick=()=>tab("login");$("st").onclick=()=>tab("signup");$("back").onclick=()=>tab("signup");$("resetBack").onclick=()=>{resetOtpVerified=false;recoveryMode=false;tab("login")};$("forgotBack").onclick=()=>tab("login");$("resetVerifyBack").onclick=()=>tab("forgotRequest");
-function ready(){if(!sb){msg("Falta conectar Supabase: configura SUPABASE_URL y SUPABASE_KEY en este archivo.",true);return false}return true}
-$("login").onsubmit=async e=>{e.preventDefault();if(!ready())return;msg("Comprobando tu cuenta…");const{data,error}=await sb.auth.signInWithPassword({email:$("le").value.trim().toLowerCase(),password:$("lp").value});if(error){const detail=error.message==="Invalid login credentials"?"No pudimos iniciar sesión. Revisa el correo y la contraseña. Si olvidaste la contraseña, usa “¿Olvidaste tu contraseña?”. Tu cuenta no se elimina por este intento.":error.message;msg(detail,true);return}if(!data?.session){msg("La cuenta respondió, pero no se creó una sesión. Inténtalo de nuevo.",true);return}await load()};
-$("signup").onsubmit=async e=>{e.preventDefault();if(!ready())return;if($("sp").value.length<8)return msg("La contraseña debe tener al menos 8 caracteres.",true);pendingEmail=$("se").value.trim();msg("Enviando código…");const{error}=await sb.auth.signUp({email:pendingEmail,password:$("sp").value});if(error)return msg(error.message,true);$("ve").textContent=pendingEmail;tab("verify");msg("Revisa tu correo e introduce el código.")};
-$("verify").onsubmit=async e=>{e.preventDefault();if(!ready())return;const code=$("vc").value.trim();if(!/^\d{6}$/.test(code))return msg("El código debe tener exactamente 6 dígitos.",true);const{error}=await sb.auth.verifyOtp({email:pendingEmail,token:code,type:"signup"});if(error)msg(error.message,true);else await load()};
+function msg(t,e=false){$("msg").textContent=t;$("msg").classList.toggle("error",e)}
+function showSignupStep(n){
+  [1,2,3,4].forEach(k=>$("signupStep"+k).classList.toggle("hidden",k!==n));
+  $("signupProgressText").textContent="Paso "+n+" de 4";
+  $("signupProgressBar").style.width=(n*25)+"%";
+}
+function tab(t){
+  ["login","signup","verify","forgotRequest","resetVerify","reset"].forEach(x=>$(x).classList.toggle("hidden",x!==t));
+  $("lt").classList.toggle("active",t==="login");$("st").classList.toggle("active",t==="signup");
+  if(t==="signup")showSignupStep(1);
+  msg("");
+}
+$("lt").onclick=()=>tab("login");$("st").onclick=()=>tab("signup");$("back").onclick=()=>tab("signup");
+$("resetBack").onclick=()=>{resetOtpVerified=false;recoveryMode=false;tab("login")};
+$("forgotBack").onclick=()=>tab("login");$("resetVerifyBack").onclick=()=>tab("forgotRequest");
+function ready(){if(!sb){msg("No se pudo conectar con SCENTIA. Inténtalo más tarde.",true);return false}return true}
+async function scentiaAuth(payload){
+  const response=await fetch(SUPABASE_URL+"/functions/v1/scentia-auth",{
+    method:"POST",
+    headers:{"Content-Type":"application/json","apikey":SUPABASE_KEY,"Authorization":"Bearer "+SUPABASE_KEY},
+    body:JSON.stringify(payload)
+  });
+  const result=await response.json().catch(()=>({error:"Respuesta no válida del servidor."}));
+  return {ok:response.ok,status:response.status,data:result};
+}
+function ageFromDate(value){
+  if(!value)return -1;
+  const dob=new Date(value+"T00:00:00");
+  if(Number.isNaN(dob.getTime()))return -1;
+  const now=new Date();let age=now.getFullYear()-dob.getFullYear();
+  if(now.getMonth()<dob.getMonth()||(now.getMonth()===dob.getMonth()&&now.getDate()<dob.getDate()))age--;
+  return age;
+}
+function renderUsernameSuggestions(names){
+  const box=$("usernameSuggestions");box.replaceChildren();
+  if(!Array.isArray(names)||!names.length)return;
+  const note=document.createElement("p");note.className="hint";note.textContent="Prueba uno de estos nombres disponibles:";box.append(note);
+  names.forEach(name=>{
+    const b=document.createElement("button");b.type="button";b.className="suggestion-chip";b.textContent=name;
+    b.onclick=()=>{$("suUsername").value=name;$("usernameStatus").textContent="Nombre seleccionado. Puedes continuar.";box.replaceChildren()};
+    box.append(b);
+  });
+}
+$("signupNext1").onclick=()=>{
+  const name=$("suFirstName").value.trim();
+  if(name.length<2)return msg("Escribe tu nombre para continuar.",true);
+  showSignupStep(2);msg("");
+};
+$("signupBack2").onclick=()=>{showSignupStep(1);msg("")};
+$("signupNext2").onclick=()=>{
+  if(!$("suGender").value)return msg("Selecciona una opción de género para continuar.",true);
+  showSignupStep(3);msg("");
+};
+$("signupBack3").onclick=()=>{showSignupStep(2);msg("")};
+$("suDob").onchange=()=>{
+  const age=ageFromDate($("suDob").value);
+  $("suAge").value=age>=0?age+" años":"";
+};
+$("signupNext3").onclick=()=>{
+  const age=ageFromDate($("suDob").value);
+  if(age<13||age>18)return msg("SCENTIA está diseñada para personas de 13 a 18 años. Revisa tu fecha de nacimiento.",true);
+  showSignupStep(4);msg("");
+};
+$("signupBack4").onclick=()=>{showSignupStep(3);msg("")};
+$("suUsername").onblur=async()=>{
+  const username=$("suUsername").value.trim().toLowerCase();
+  if(!username)return;
+  if(!/^[a-z0-9_]{3,20}$/.test(username)){$("usernameStatus").textContent="Usa entre 3 y 20 letras, números o guion bajo.";return}
+  try{
+    const result=await scentiaAuth({action:"check_username",username,name:$("suFirstName").value.trim()});
+    if(result.data.available){$("usernameStatus").textContent="¡Ese nombre está disponible!";$("usernameSuggestions").replaceChildren()}
+    else{$("usernameStatus").textContent=result.data.error||"Ese nombre ya está ocupado.";renderUsernameSuggestions(result.data.suggestions)}
+  }catch{$("usernameStatus").textContent="No se pudo comprobar ahora. Lo verificaremos al crear la cuenta."}
+};
+$("login").onsubmit=async e=>{
+  e.preventDefault();if(!ready())return;
+  const username=$("le").value.trim().toLowerCase(),password=$("lp").value;
+  if(!username||!password)return msg("Escribe tu nombre de usuario y contraseña.",true);
+  msg("Comprobando tu cuenta…");
+  try{
+    const result=await scentiaAuth({action:"login",username,password});
+    if(!result.ok)return msg(result.data.error||"Usuario o contraseña incorrectos.",true);
+    const {error}=await sb.auth.setSession(result.data.session);
+    if(error)return msg("No pudimos abrir tu sesión: "+error.message,true);
+    await load();
+  }catch(error){msg("No pudimos conectar con el inicio de sesión. Inténtalo de nuevo.",true)}
+};
+$("signupCreate").onclick=async()=>{
+  if(!ready())return;
+  const firstName=$("suFirstName").value.trim(),surname=$("suSurname").value.trim();
+  const gender=$("suGender").value,dob=$("suDob").value,age=ageFromDate(dob);
+  const username=$("suUsername").value.trim().toLowerCase();
+  const password=$("sp").value,confirm=$("spConfirm").value;
+  if(firstName.length<2)return msg("Escribe tu nombre en el primer paso.",true);
+  if(!gender)return msg("Selecciona tu género en el segundo paso.",true);
+  if(age<13||age>18)return msg("Revisa tu fecha de nacimiento. SCENTIA está diseñada para personas de 13 a 18 años.",true);
+  if(!/^[a-z0-9_]{3,20}$/.test(username))return msg("El usuario debe tener entre 3 y 20 caracteres: letras, números o guion bajo.",true);
+  if(password.length<8)return msg("La contraseña debe tener al menos 8 caracteres.",true);
+  if(password!==confirm)return msg("Las contraseñas no coinciden.",true);
+  const button=$("signupCreate");button.disabled=true;button.textContent="Creando tu cuenta…";msg("Preparando tu cuenta SCENTIA…");
+  try{
+    const result=await scentiaAuth({action:"signup",first_name:firstName,surname,gender,date_of_birth:dob,username,password});
+    if(!result.ok){
+      if(result.data.suggestions)renderUsernameSuggestions(result.data.suggestions);
+      return msg(result.data.error||"No pudimos crear la cuenta.",true);
+    }
+    const {error}=await sb.auth.setSession(result.data.session);
+    if(error)return msg("La cuenta se creó, pero no pudimos iniciar sesión. Entra con tu usuario y contraseña.",true);
+    $("lp").value="";$("sp").value="";$("spConfirm").value="";
+    await load();
+  }catch(error){msg("No pudimos conectar con el registro. Inténtalo de nuevo.",true)}
+  finally{button.disabled=false;button.innerHTML='Crear mi cuenta <span>✓</span>'}
+};
 $("forgot").onclick=()=>{if(!ready())return;$("forgotEmail").value=$("le").value.trim().toLowerCase();resetEmail="";resetOtpVerified=false;tab("forgotRequest");$("forgotEmail").focus()};
 $("forgotRequest").onsubmit=async e=>{e.preventDefault();if(!ready())return;const email=$("forgotEmail").value.trim().toLowerCase();if(!email)return msg("Escribe el correo electrónico de tu cuenta.",true);msg("Enviando código de recuperación…");const{error}=await sb.auth.resetPasswordForEmail(email);if(error)return msg(error.message,true);resetEmail=email;resetOtpVerified=false;$("resetVerifyEmail").textContent=email;$("resetCode").value="";tab("resetVerify");msg("Si el correo corresponde a una cuenta, recibirás un código de 6 dígitos. Revisa también el correo no deseado.")};
 $("resetVerify").onsubmit=async e=>{e.preventDefault();if(!ready())return;const code=$("resetCode").value.trim();if(!/^[0-9]{6}$/.test(code))return msg("El código debe contener exactamente 6 dígitos.",true);msg("Verificando el código…");const{data,error}=await sb.auth.verifyOtp({email:resetEmail,token:code,type:"recovery"});if(error){resetOtpVerified=false;return msg("El código no es válido o ha caducado. Compruébalo o solicita uno nuevo.",true)}if(!data?.session)return msg("El código se verificó, pero no se pudo iniciar la sesión de recuperación. Solicita otro código.",true);resetOtpVerified=true;recoveryMode=true;$("rp").value="";$("rpConfirm").value="";tab("reset");msg("Código verificado correctamente. Ahora crea tu nueva contraseña.")};
@@ -141,8 +249,8 @@ async function load(){
  if(sessionError||!session){msg("No se pudo recuperar la sesión. Vuelve a iniciar sesión.",true);return}
  currentUser=user;
  if("Notification" in window&&Notification.permission==="default")$("notificationPrompt").classList.remove("hidden");else $("notificationPrompt").classList.add("hidden");
- $("auth").classList.add("hidden");$("dash").classList.remove("hidden");$("supportLauncher").classList.remove("hidden");$("email").textContent=currentUser.email||"";
- const {data:p,error}=await sb.from("profiles").select("role").eq("id",currentUser.id).maybeSingle();
+ $("auth").classList.add("hidden");$("dash").classList.remove("hidden");$("supportLauncher").classList.remove("hidden");$("email").textContent=p?.username?((p.full_name||"")+" "+(p.surname||"")+" · @"+p.username).trim():(currentUser.email||"");
+ const {data:p,error}=await sb.from("profiles").select("role,username,full_name,surname").eq("id",currentUser.id).maybeSingle();
  if(error||!p){
   $("admin").classList.add("hidden");$("pending").classList.remove("hidden");$("catalogSection").classList.add("hidden");$("adminInboxSection").classList.add("hidden");$("buyerInboxSection").classList.add("hidden");$("messagesSection").classList.add("hidden");
   $("pending").querySelector("h3").textContent="No pudimos cargar tu perfil";
