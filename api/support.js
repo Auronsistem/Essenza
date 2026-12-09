@@ -14,6 +14,7 @@ module.exports = async function handler(req, res) {
   const allowedOrigins = new Set([
     "https://essenza-auronsistem.vercel.app",
     "https://essenza-gold.vercel.app",
+    "https://scentia-perfumes.vercel.app",
     "https://essenza-git-main-auronsistem.vercel.app"
   ]);
   if (origin && !allowedOrigins.has(origin)) {
@@ -35,7 +36,7 @@ module.exports = async function handler(req, res) {
     }
 
     // Se mantiene apagado por defecto para evitar consumo o cargos inesperados.
-    if (process.env.ESSENZA_AI_ENABLED !== "true") {
+    if (process.env.SCENTIA_AI_ENABLED !== "true") {
       return res.status(503).json({
         code: "AI_DISABLED",
         error: "La IA avanzada aún no está activada."
@@ -54,8 +55,8 @@ module.exports = async function handler(req, res) {
       return res.status(400).json({ error: "Escribe una pregunta para continuar." });
     }
 
-    const systemPrompt = `Eres el asistente oficial de ESSENZA, una plataforma de catálogo y solicitudes de perfumes. Responde siempre en español claro, amable y breve.
-Conocimiento confirmado de ESSENZA:
+    const systemPrompt = `Eres el asistente oficial de SCENTIA, una plataforma de catálogo y solicitudes de perfumes. Responde siempre en español claro, amable y breve.
+Conocimiento confirmado de SCENTIA:
 - Las cuentas se registran con correo y contraseña y se verifican por correo con un código de seis dígitos.
 - La primera cuenta cuyo correo queda verificado recibe el rol de administrador. Las cuentas siguientes son compradores.
 - El administrador puede registrar perfumes indicando nombre, precio, stock y descripción.
@@ -68,7 +69,7 @@ Reglas:
 - Puedes responder preguntas generales y ayudar con matemáticas, operaciones y explicaciones escolares.
 - No inventes precios, existencias, fechas de entrega, políticas de envío ni datos de un pedido que no se te hayan proporcionado.
 - No solicites contraseñas, códigos de verificación ni datos bancarios.
-- Si una consulta requiere revisar la cuenta o un pedido, explica dónde verlo en ESSENZA.
+- Si una consulta requiere revisar la cuenta o un pedido, explica dónde verlo en SCENTIA.
 - No afirmes que has realizado acciones dentro de la plataforma si no tienes acceso a ellas.
 - Si no sabes algo, dilo con honestidad.`;
 
