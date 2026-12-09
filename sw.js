@@ -1,4 +1,4 @@
-const CACHE_NAME = "essenza-shell-v1";
+const CACHE_NAME = "scentia-shell-v1";
 const APP_SHELL = ["/", "/manifest.webmanifest", "/icon.svg"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)).then(() => self.skipWaiting()));
@@ -25,11 +25,11 @@ self.addEventListener("fetch", event => {
 self.addEventListener("push", event => {
   let payload = {};
   try { payload = event.data ? event.data.json() : {}; } catch { payload = { body: event.data?.text() || "Tienes una actualización." }; }
-  event.waitUntil(self.registration.showNotification(payload.title || "ESSENZA", {
+  event.waitUntil(self.registration.showNotification(payload.title || "SCENTIA", {
     body: payload.body || "Tienes una actualización.",
     icon: payload.icon || "/icon.svg",
     badge: payload.badge || "/icon.svg",
-    tag: payload.tag || "essenza-push",
+    tag: payload.tag || "scentia-push",
     data: { url: payload.url || "/" },
     renotify: false
   }));
