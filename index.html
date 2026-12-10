@@ -250,7 +250,7 @@ async function load(){
  if(sessionError||!session){msg("No se pudo recuperar la sesión. Vuelve a iniciar sesión.",true);return}
  currentUser=user;
  void updatePushButtonState();
- $("notificationPrompt").classList.add("hidden");
+ $("notificationPrompt")?.classList.add("hidden");
  $("auth").classList.add("hidden");$("dash").classList.remove("hidden");$("supportLauncher").classList.remove("hidden");
  const {data:p,error}=await sb.from("profiles").select("role,username,full_name,surname").eq("id",currentUser.id).maybeSingle();
  if(error||!p){
