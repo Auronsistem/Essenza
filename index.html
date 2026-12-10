@@ -382,7 +382,7 @@ $("enableNotifications").onclick=async()=>{
  }catch(error){alert("No se pudieron activar los avisos: "+(error.message||"Inténtalo de nuevo."));await updatePushButtonState()}
  finally{button.disabled=false}
 };
-$("askNotifications").onclick=()=>$("enableNotifications").click();
+const askNotificationsButton=$("askNotifications");if(askNotificationsButton)askNotificationsButton.onclick=()=>$("enableNotifications")?.click();
 $("installApp").onclick=async()=>{
  if(installPromptEvent){installPromptEvent.prompt();await installPromptEvent.userChoice;installPromptEvent=null;$("installApp").textContent="Instalación solicitada";return}
  alert("Para instalar SCENTIA:\n• Android/Chrome: abre el menú ⋮ y elige “Instalar aplicación” o “Añadir a pantalla de inicio”.\n• iPhone/iPad: abre Compartir en Safari y elige “Añadir a pantalla de inicio”.\n• En PC: usa el icono de instalación que aparece en la barra de direcciones de Chrome o Edge.");
